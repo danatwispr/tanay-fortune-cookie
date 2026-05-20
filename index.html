@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tanay's Fortune Cookie</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0c0c0c;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      user-select: none;
+    }
+
+    .title {
+      color: #383838;
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      margin-bottom: 64px;
+    }
+
+    /* ── Scene ────────────────────────────────── */
+    .scene {
+      perspective: 700px;
+      position: relative;
+      width: 220px;
+      height: 280px;
+      cursor: pointer;
+    }
+
+    /* ── Fortune paper ────────────────────────── */
+    .paper {
+      position: absolute;
+      left: 50%;
+      top: 55%;
+      transform: translateX(-50%) translateY(10px);
+      width: 172px;
+      background: #fffef8;
+      border: 1px solid #e4dcc8;
+      padding: 18px 16px 14px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity  0.38s ease 0.28s,
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.28s;
+      z-index: 1;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.45);
+    }
+
+    .paper.out {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-68px);
+    }
+
+    .paper-quote {
+      font-size: 14.5px;
+      font-style: italic;
+      color: #1a1a1a;
+      line-height: 1.55;
+    }
+
+    .paper-rule {
+      width: 28px;
+      height: 1px;
+      background: #c8b89a;
+      margin: 12px auto;
+    }
+
+    .paper-by {
+      font-size: 9.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #aaa;
+    }
+
+    .paper-lucky {
+      margin-top: 8px;
+      font-size: 9px;
+      color: #c8a96e;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── Cookie wrapper ───────────────────────── */
+    .cookie-wrap {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 170px;
+    }
+
+    /* ── Top half ─────────────────────────────── */
+    .top-half {
+      width: 170px;
+      height: 88px;
+      background:
+        radial-gradient(ellipse at 38% 32%, #f7d878 0%, #d4920d 55%, #a06208 100%);
+      border-radius: 85px 85px 6px 6px;
+      transform-origin: center bottom;
+      transition: transform 0.52s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      z-index: 3;
+      box-shadow:
+        inset 0 6px 14px rgba(255,230,120,0.25),
+        inset 0 -3px 6px rgba(0,0,0,0.25),
+        0 4px 18px rgba(0,0,0,0.55);
+    }
+
+    /* Subtle surface marks */
+    .top-half::before {
+      content: '';
+      position: absolute;
+      width: 36px; height: 52px;
+      border-radius: 50%;
+      background: rgba(90,50,0,0.10);
+      top: 18px; left: 34px;
+      transform: rotate(-18deg);
+    }
+    .top-half::after {
+      content: '';
+      position: absolute;
+      width: 22px; height: 38px;
+      border-radius: 50%;
+      background: rgba(90,50,0,0.08);
+      top: 14px; right: 38px;
+      transform: rotate(12deg);
+    }
+
+    /* ── Crack line ───────────────────────────── */
+    .crack {
+      width: 170px;
+      height: 4px;
+      background: linear-gradient(
+        to right,
+        transparent 0%,
+        #7a4a04 18%,
+        #4e2e02 50%,
+        #7a4a04 82%,
+        transparent 100%
+      );
+      position: relative;
+      z-index: 4;
+      transition: opacity 0.2s ease;
+    }
+
+    /* ── Bottom half ──────────────────────────── */
+    .bottom-half {
+      width: 170px;
+      height: 44px;
+      background:
+        radial-gradient(ellipse at 50% 18%, #c8860a 0%, #8a5606 55%, #5e3a04 100%);
+      border-radius: 6px 6px 52px 52px;
+      transform-origin: center top;
+      transition: transform 0.52s cubic-bezier(0.4, 0, 0.2, 1) 0.04s;
+      position: relative;
+      z-index: 3;
+      box-shadow:
+        inset 0 3px 6px rgba(255,180,60,0.12),
+        0 8px 22px rgba(0,0,0,0.6);
+    }
+
+    /* ── Open states ──────────────────────────── */
+    .top-half.open  { transform: rotateX(-138deg); }
+    .bottom-half.open { transform: rotateX(108deg); }
+    .crack.open { opacity: 0; }
+
+    /* ── Hint ─────────────────────────────────── */
+    .hint {
+      position: absolute;
+      bottom: -20px;
+      width: 100%;
+      text-align: center;
+      color: #2e2e2e;
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: opacity 0.3s ease;
+    }
+    .hint.gone { opacity: 0; pointer-events: none; }
+
+    /* ── Counter ──────────────────────────────── */
+    .counter {
+      position: absolute;
+      bottom: -48px;
+      width: 100%;
+      text-align: center;
+      color: #252525;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+    }
+
+    /* ── Wobble on hover (closed state only) ──── */
+    .scene:hover .cookie-wrap:not(.is-open) {
+      animation: wobble 0.45s ease;
+    }
+    @keyframes wobble {
+      0%   { transform: translate(-50%, -50%) rotate(0deg); }
+      25%  { transform: translate(-50%, -50%) rotate(-3deg); }
+      50%  { transform: translate(-50%, -50%) rotate(3deg); }
+      75%  { transform: translate(-50%, -50%) rotate(-1.5deg); }
+      100% { transform: translate(-50%, -50%) rotate(0deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="title">Tanay's Fortune Cookie</div>
+
+  <div class="scene" id="scene" onclick="handleClick()">
+
+    <div class="paper" id="paper">
+      <div class="paper-quote" id="quote"></div>
+      <div class="paper-rule"></div>
+      <div class="paper-by">Tanay Kothari · CEO, Wispr Flow</div>
+      <div class="paper-lucky" id="lucky"></div>
+    </div>
+
+    <div class="cookie-wrap" id="wrap">
+      <div class="top-half"    id="top"></div>
+      <div class="crack"       id="crack"></div>
+      <div class="bottom-half" id="bottom"></div>
+    </div>
+
+    <div class="hint" id="hint">Click to crack</div>
+    <div class="counter" id="counter"></div>
+
+  </div>
+
+  <script>
+    const fortunes = [
+      // Inspiring / vision
+      "We have one of the best products ever invented.",
+      "Eventually everybody will be adding a voice input to their products. At which point we should just be the default.",
+      "I think 1B in twelve months is way more reasonable.",
+      "We shall figure it out together.",
+      "If we get this right, we change how a billion people talk to their computers.",
+      "We have conviction on the ring. We should move fast.",
+      "What a fantastic day. I was so proud to see the team we built together.",
+      "I take the full blame of everything growth-wise.",
+      "We need many kinds of serious distribution plays.",
+
+      // Frameworks / wisdom
+      "The main thing is the main thing.",
+      "Strategy by doing.",
+      "How do I get 100 million views for $100?",
+      "What is the single most important thing?",
+      "There's a difference between what you're capable of and what comes intuitively to you.",
+      "Hire for the single most important intuitive skill — the one that makes every other bullet irrelevant.",
+      "Bad news first.",
+      "Be the person who does the right thing before being asked.",
+      "I want people around me who are asking the right questions before I get there.",
+
+      // Genuine excitement
+      "Did not expect that this week at all.",
+      "This is so good. I'm already in love.",
+      "That's incredible.",
+      "LFG.",
+
+      // Sharp ones — kept as surprises (~20%)
+      "Zero is better than mediocre.",
+      "Capable. Not intuitive.",
+      "Efficient. But not effective.",
+      "First drafts should still be good.",
+      "That pace of work is unacceptable.",
+    ];
+
+    let state   = 'closed'; // closed | open | busy
+    let queue   = [];
+    let current = -1;
+    let shown   = 0;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function nextIndex() {
+      if (queue.length === 0) {
+        queue = shuffle(fortunes.map((_, i) => i));
+        if (current !== -1 && queue[0] === current) queue.push(queue.shift());
+      }
+      return (current = queue.shift());
+    }
+
+    function randomLucky() {
+      return 'Lucky: ' + Array.from({length: 5}, () =>
+        String(Math.floor(Math.random() * 99) + 1).padStart(2, ' ')
+      ).join('  ');
+    }
+
+    function crack() {
+      state = 'open';
+      const idx = nextIndex();
+      shown++;
+
+      document.getElementById('quote').textContent  = `"${fortunes[idx]}"`;
+      document.getElementById('lucky').textContent  = randomLucky();
+      document.getElementById('top').classList.add('open');
+      document.getElementById('bottom').classList.add('open');
+      document.getElementById('crack').classList.add('open');
+      document.getElementById('wrap').classList.add('is-open');
+      document.getElementById('paper').classList.add('out');
+      document.getElementById('hint').classList.add('gone');
+      if (shown > 1) document.getElementById('counter').textContent = `${shown} fortunes cracked`;
+    }
+
+    function close() {
+      state = 'busy';
+      document.getElementById('paper').classList.remove('out');
+
+      setTimeout(() => {
+        document.getElementById('top').classList.remove('open');
+        document.getElementById('bottom').classList.remove('open');
+        document.getElementById('crack').classList.remove('open');
+        document.getElementById('wrap').classList.remove('is-open');
+      }, 200);
+
+      setTimeout(() => {
+        document.getElementById('hint').textContent = 'Crack another';
+        document.getElementById('hint').classList.remove('gone');
+        state = 'closed';
+      }, 720);
+    }
+
+    function handleClick() {
+      if (state === 'closed') crack();
+      else if (state === 'open') close();
+    }
+  </script>
+
+</body>
+</html>
